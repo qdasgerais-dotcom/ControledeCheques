@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cheque Control Pro - Super Filtro</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root { --verde: #198754; --vermelho: #dc3545; --amarelo: #ffc107; }
+        body { background-color: #f4f7f6; font-size: 13px; padding-bottom: 40px; }
+        .nav-tabs { background: #fff; position: sticky; top: 0; z-index: 1000; box-shadow: 0 2px 10px rgba(0,0,0,0.1); border: none; }
+        .nav-link { color: #6c757d; font-weight: 600; border: none !important; padding: 15px 5px; }
+        .nav-link.active { color: #0d6efd !important; border-bottom: 3px solid #0d6efd !important; }
+        .card-cheque { border: none; border-radius: 12px; margin-bottom: 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); background: #fff; border-left: 6px solid #dee2e6; }
+        .img-box { width: 100%; height: 140px; overflow: hidden; border-radius: 8px; margin-top: 10px; border: 1px solid #eee; cursor: pointer; }
+        .img-box img { width: 100%; height: 100%; object-fit: cover; }
+        .status-verde { border-left-color: var(--verde) !important; }
+        .status-vermelho { border-left-color: var(--vermelho) !important; }
+        .status-amarelo { border-left-color: var(--amarelo) !important; }
+        .info-label { font-weight: bold; color: #777; text-transform: uppercase; font-size: 10px; display: block; margin-bottom: -2px; }
+        .info-value { display: block; margin-bottom: 5px; color: #000; }
+        .search-container { position: relative; }
+        .search-container i { position: absolute; right: 15px; top: 10px; color: #adb5bd; }
+        .filter-btn-group .btn-check:checked + .btn { filter: brightness(0.9); border: 2px solid #0d6efd; }
+    </style>
+</head>
+<body>
+
+<ul class="nav nav-tabs nav-fill mb-3" id="mainTabs">
+    <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#aba-lanc">LANÇAR</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#aba-rel">RELATÓRIOS</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#aba-resumo">RESUMO</button></li>
+</ul>
+
+<div class="tab-content container-fluid">
+    <div class="tab-pane fade show active" id="aba-lanc">
+        <div class="card p-3 mb-4 card-cheque" style="border-left-color: #0d6efd !important">
+            <h6 class="fw-bold text-primary mb-3">Novo Registro</h6>
+            <form id="formCheque" class="row g-2">
+                <div class="col-6"><input type="text" id="num" class="form-control shadow-sm" placeholder="Nº Cheque" required></div>
+                <div class="col-6"><input type="text" id="banco" class="form-control shadow-sm" placeholder="Banco" required></div>
+                <div class="col-6"><label class="small text-muted">Emissão</label><input type="date" id="dEmi" class="form-control shadow-sm" required></div>
+                <div class="col-6"><label class="small text-muted">Vencimento</label><input type="date" id="dVenc" class="form-control shadow-sm" required></div>
+                <div class="col-12"><input type="text" id="emitente" class="form-control shadow-sm" placeholder="Emitente" required></div>
+                <div class="col-8"><input type="text" id="prod" class="form-control shadow-sm" placeholder="Produto"></div>
+                <div class="col-4"><input type="number" id="valor" class="form-control shadow-sm" placeholder="R$" step="0.01" required></div>
+                <div class="col-12"><textarea id="obs" class="form-control shadow-sm" placeholder="Observações..." rows="2"></textarea></div>
+                <div class="col-12"><input type="file" id="foto" class="form-control shadow-sm" accept="image/*"></div>
+                <div class="col-12 mt-2"><button type="submit" class="btn btn-primary w-100 fw-bold py-2 shadow">SALVAR CHEQUE</button></div>
+            </form>
+        </div>
+        <h6 class="fw-bold mb-3 ms-1">Extrato Geral</h6>
+        <div id="listaGeral"></div>
+    </div>
+
+    <div class="tab-pane fade" id="aba-rel">
+        <div class="card p-3 mb-4 card-cheque" style="border-left:none">
+            <div class="search-container mb-3">
+                <input type="text" id="bCli" class="form-control shadow-sm" placeholder="Buscar cliente..." onkeyup="filtrar()">
+                <i class="bi bi-search"></i>
+            </div>
+            
+            <div class="row g-2">
+                <div class="col-12">
+                    <select id="tipoData" class="form-select form-select-sm shadow-sm fw-bold" onchange="filtrar()">
+                        <option value="venc">Data Alvo: Vencimento</option>
+                        <option value="emi">Data Alvo: Emissão</option>
+                    </select>
+                </div>
+                <div class="col-4"><input type="number" id="fDia" class="form-control form-control-sm shadow-sm" placeholder="Dia" oninput="filtrar()"></div>
+                <div class="col-4"><input type="number" id="fMes" class="form-control form-control-sm shadow-sm" placeholder="Mês" oninput="filtrar()"></div>
+                <div class="col-4"><input type="number" id="fAno" class="form-control form-control-sm shadow-sm" placeholder="Ano" oninput="filtrar()"></div>
+                
+                <div class="col-12 mt-2">
+                    <div class="btn-group w-100 shadow-sm" role="group">
+                        <input type="radio" class="btn-check" name="btnStatus" id="stTodos" value="todos" checked onchange="filtrar()">
+                        <label class="btn btn-outline-secondary btn-sm" for="stTodos">Todos</label>
+
+                        <input type="radio" class="btn-check" name="btnStatus" id="stPagos" value="compensado" onchange="filtrar()">
+                        <label class="btn btn-outline-success btn-sm" for="stPagos">Pagos</label>
+
+                        <input type="radio" class="btn-check" name="btnStatus" id="stPend" value="a compensar" onchange="filtrar()">
+                        <label class="btn btn-outline-danger btn-sm" for="stPend">Pend.</label>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <h6 id="tituloRel" class="fw-bold mb-3 ps-2">Resultados do Filtro</h6>
+        <div id="resultadoBusca"></div>
+    </div>
+
+    <div class="tab-pane fade" id="aba-resumo">
+        <div id="metricasDashboard"></div>
+        <div class="row mt-3 g-2">
+            <div class="col-6 text-center"><small class="fw-bold">Mês Atual</small><canvas id="gAtu"></canvas></div>
+            <div class="col-6 text-center"><small class="fw-bold text-muted">Mês Anterior</small><canvas id="gAnt"></canvas></div>
+        </div>
+        
+    </div>
+</div>
+
+<div class="modal fade" id="modalFoto" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content bg-transparent border-0 text-center">
+            <button type="button" class="btn-close btn-close-white ms-auto mb-2" data-bs-dismiss="modal"></button>
+            <img id="imgFull" src="" class="img-fluid rounded shadow-lg">
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    let db = JSON.parse(localStorage.getItem('cheques_final_v9')) || [];
+
+    async function compress(file) {
+        return new Promise((res) => {
+            const reader = new FileReader();
+            reader.readAsDataURL(file);
+            reader.onload = (e) => {
+                const img = new Image();
+                img.src = e.target.result;
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    const MAX = 800;
+                    const scale = MAX / img.width;
+                    canvas.width = MAX;
+                    canvas.height = img.height * scale;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                    res(canvas.toDataURL('image/jpeg', 0.7));
+                };
+            };
+        });
+    }
+
+    document.getElementById('formCheque').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        try {
+            const file = document.getElementById('foto').files[0];
+            let img = file ? await compress(file) : '';
+            const novo = {
+                id: Date.now(),
+                num: document.getElementById('num').value,
+                banco: document.getElementById('banco').value,
+                emi: document.getElementById('dEmi').value,
+                venc: document.getElementById('dVenc').value,
+                emitente: document.getElementById('emitente').value,
+                prod: document.getElementById('prod').value,
+                valor: parseFloat(document.getElementById('valor').value),
+                obs: document.getElementById('obs').value,
+                status: 'a compensar',
+                foto: img
+            };
+            db.push(novo);
+            sincronizar();
+            e.target.reset();
+            alert("Lançado com sucesso!");
+        } catch (err) { alert("Erro de espaço! Apague dados antigos."); }
+    });
+
+    function sincronizar() {
+        localStorage.setItem('cheques_final_v9', JSON.stringify(db));
+        renderHome();
+        filtrar();
+        renderResumo();
+    }
+
+    function gerarCard(c) {
+        let cor = c.status === 'compensado' ? 'status-verde' : (c.status === 'a compensar' ? 'status-vermelho' : 'status-amarelo');
+        const dataFormat = (d) => d.split('-').reverse().join('/');
+
+        return `
+            <div class="card card-cheque p-3 ${cor}">
+                <div class="row g-2">
+                    <div class="col-8">
+                        <span class="info-label">Emitente</span>
+                        <span class="info-value fw-bold text-uppercase">${c.emitente}</span>
+                    </div>
+                    <div class="col-4 text-end">
+                        <select class="form-select form-select-sm border-0 bg-light" onchange="mudarStatus(${c.id}, this.value)">
+                            <option value="a compensar" ${c.status==='a compensar'?'selected':''}>Pend.</option>
+                            <option value="compensado" ${c.status==='compensado'?'selected':''}>Pago</option>
+                            <option value="devolvido" ${c.status==='devolvido'?'selected':''}>Dev.</option>
+                        </select>
+                    </div>
+                    <div class="col-4">
+                        <span class="info-label">Nº Cheque</span>
+                        <span class="info-value">${c.num}</span>
+                    </div>
+                    <div class="col-4">
+                        <span class="info-label">Banco</span>
+                        <span class="info-value">${c.banco}</span>
+                    </div>
+                    <div class="col-4">
+                        <span class="info-label">Valor</span>
+                        <span class="info-value fw-bold text-primary">R$ ${c.valor.toFixed(2)}</span>
+                    </div>
+                    <div class="col-6">
+                        <span class="info-label">Emissão</span>
+                        <span class="info-value">${dataFormat(c.emi)}</span>
+                    </div>
+                    <div class="col-6">
+                        <span class="info-label">Vencimento</span>
+                        <span class="info-value fw-bold">${dataFormat(c.venc)}</span>
+                    </div>
+                    <div class="col-12">
+                        <span class="info-label">Produto</span>
+                        <span class="info-value">${c.prod || '---'}</span>
+                    </div>
+                    <div class="col-12">
+                        <span class="info-label">Observação</span>
+                        <span class="info-value fst-italic text-muted" style="font-size:11px">${c.obs || 'Nenhuma'}</span>
+                    </div>
+                </div>
+                ${c.foto ? `<div class="img-box" onclick="verFoto('${c.foto}')"><img src="${c.foto}"></div>` : ''}
+            </div>`;
+    }
+
+    function verFoto(s) { document.getElementById('imgFull').src = s; new bootstrap.Modal(document.getElementById('modalFoto')).show(); }
+    function mudarStatus(id, s) { db = db.map(c => c.id === id ? {...c, status: s} : c); sincronizar(); }
+    function renderHome() { document.getElementById('listaGeral').innerHTML = db.slice().reverse().map(c => gerarCard(c)).join(''); }
+
+    function filtrar() {
+        const cli = document.getElementById('bCli').value.toLowerCase();
+        const d = document.getElementById('fDia').value;
+        const m = document.getElementById('fMes').value;
+        const a = document.getElementById('fAno').value;
+        const tipoData = document.getElementById('tipoData').value;
+        const statusCheck = document.querySelector('input[name="btnStatus"]:checked').value;
+
+        const base = db.filter(c => {
+            const dataAlvo = tipoData === 'venc' ? c.venc : c.emi;
+            const [vy, vm, vd] = dataAlvo.split('-');
+            
+            const matchData = (d === '' || vd == d.padStart(2, '0')) &&
+                              (m === '' || vm == m.padStart(2, '0')) &&
+                              (a === '' || vy == a);
+            const matchCli = c.emitente.toLowerCase().includes(cli);
+            const matchStatus = statusCheck === 'todos' || c.status === statusCheck;
+            
+            return matchData && matchCli && matchStatus;
+        });
+
+        document.getElementById('resultadoBusca').innerHTML = base.slice().reverse().map(c => gerarCard(c)).join('');
+        document.getElementById('tituloRel').innerText = `Resultados (${base.length})`;
+    }
+
+    function renderResumo() {
+        const agora = new Date();
+        const mAtu = agora.getMonth();
+        const aAtu = agora.getFullYear();
+        const filt = (m, a) => db.filter(c => { const d = new Date(c.venc + 'T00:00:00'); return d.getMonth() === m && d.getFullYear() === a; });
+        const dAtu = filt(mAtu, aAtu);
+        const dAnt = filt(mAtu === 0 ? 11 : mAtu - 1, mAtu === 0 ? aAtu - 1 : aAtu);
+        const total = (arr) => arr.reduce((acc, v) => acc + v.valor, 0);
+
+        document.getElementById('metricasDashboard').innerHTML = `
+            <div class="card p-3 mb-2 border-0 shadow-sm text-center"><b>Mês Atual: R$ ${total(dAtu).toFixed(2)}</b><br><small>(${dAtu.length} cheques)</small></div>
+            <div class="card p-3 mb-2 border-0 shadow-sm text-center opacity-75">Mês Anterior: R$ ${total(dAnt).toFixed(2)}<br><small>(${dAnt.length} cheques)</small></div>`;
+        
+        renderChart('gAtu', dAtu);
+        renderChart('gAnt', dAnt);
+    }
+
+    let charts = {};
+    function renderChart(id, dados) {
+        const ctx = document.getElementById(id);
+        const st = { P: 0, C: 0, D: 0 };
+        dados.forEach(c => { if(c.status==='compensado') st.C++; else if(c.status==='a compensar') st.P++; else st.D++; });
+        if(charts[id]) charts[id].destroy();
+        charts[id] = new Chart(ctx, { type: 'pie', data: { labels: ['P', 'C', 'D'], datasets: [{ data: Object.values(st), backgroundColor: ['#dc3545', '#198754', '#ffc107'] }] }, options: { plugins: { legend: { display: false } } } });
+    }
+
+    function limparTudo() { if(confirm("Deseja apagar todos os dados permanentemente?")) { localStorage.clear(); location.reload(); } }
+
+    sincronizar();
+</script>
+</body>
+</html>
